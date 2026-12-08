@@ -4,7 +4,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Breadcrumbs } from '@/components/navigation/Breadcrumbs';
 import type { Category, WhatsNewItem } from '@/lib/types';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 const GROUP_ORDER = [
   'Subclasses',
@@ -70,13 +70,13 @@ export default async function WhatsNewPage() {
       <Breadcrumbs crumbs={[{ name: 'D&D 2024', href: '/' }, { name: 'O que há de novo' }]} />
       <h1 className="page-title">✨ O que há de novo no compêndio</h1>
       <p className="page-subtitle">
-        Todos os conteúdos lançados nos últimos 30 dias ({total} itens encontrados).
-        Os itens permanecem nesta página por um mês a partir de seu lançamento e depois saem automaticamente.
+        Todos os conteúdos inseridos ou atualizados nos últimos 30 dias ({total} itens encontrados).
+        Os itens permanecem nesta página por um mês a partir da inserção ou atualização e depois saem automaticamente.
       </p>
 
       {items.length === 0 ? (
         <p style={{ marginTop: 24, color: 'var(--muted)' }}>
-          Nenhum conteúdo novo foi adicionado nos últimos 30 dias.
+          Nenhum conteúdo foi adicionado ou atualizado nos últimos 30 dias.
         </p>
       ) : (
         sortedGroupKeys.map((group) => (
@@ -92,6 +92,19 @@ export default async function WhatsNewPage() {
                     <Link href={item.url} style={{ fontWeight: 600 }}>
                       {item.title}
                     </Link>
+                    {item.is_updated && (
+                      <span
+                        style={{
+                          fontSize: 11,
+                          padding: '1px 6px',
+                          borderRadius: 4,
+                          border: '1px solid var(--line)',
+                          color: 'var(--gold)',
+                        }}
+                      >
+                        Atualizado
+                      </span>
+                    )}
                     <span style={{ fontSize: 12, color: 'var(--muted)' }}>
                       {item.category_name ?? ''}
                     </span>

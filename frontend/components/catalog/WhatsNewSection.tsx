@@ -107,7 +107,7 @@ export function WhatsNewSection({ initialData }: Props) {
             )}
           </h2>
           <p className="whats-new-subtitle">
-            Novos conteúdos lançados no compêndio nos últimos 30 dias (permanecem por 1 mês após o lançamento).
+            Conteúdos inseridos ou atualizados no compêndio nos últimos 30 dias.
           </p>
         </div>
         <Link href="/whats-new" className="button" style={{ fontSize: 13, padding: '7px 14px' }}>
@@ -166,7 +166,7 @@ export function WhatsNewSection({ initialData }: Props) {
           <Link key={item.id} href={item.url} className="whats-new-card">
             <div className="whats-new-card__head">
               <span className={`whats-new-badge ${getBadgeClass(item.type)}`}>
-                {item.type_label}
+                {item.is_updated ? `${item.type_label} · Atualizado` : item.type_label}
               </span>
               <span className="whats-new-card__date">{formatDate(item.created_at)}</span>
             </div>

@@ -70,7 +70,7 @@ export const api = {
     if (params?.limit) query.set('limit', String(params.limit));
     if (params?.type) query.set('type', params.type);
     const qs = query.toString();
-    return request<WhatsNewResponse>(`/whats-new${qs ? `?${qs}` : ''}`);
+    return request<WhatsNewResponse>(`/whats-new${qs ? `?${qs}` : ''}`, { cache: 'no-store' });
   },
 
   pageCreate: (data: Record<string, unknown>, token: string) =>

@@ -161,6 +161,8 @@ export interface WhatsNewItem {
   category_slug?: string | null;
   category_name?: string | null;
   created_at: string;
+  updated_at?: string | null;
+  is_updated?: boolean;
   edition?: string;
   source?: string;
 }

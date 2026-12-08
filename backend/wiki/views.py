@@ -4,6 +4,7 @@ import time
 from datetime import timedelta
 
 from django.db.models import Count, Q
+from django.db.models.functions import Coalesce, Greatest
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, status, viewsets
@@ -439,19 +440,11 @@ class NavigationView(APIView):
 
 
 class WhatsNewView(APIView):
-    """Returns recently launched content within a rolling window (default 30 days)."""
+    """Returns recently created or updated content within a rolling window (default 30 days)."""
 
     permission_classes = [AllowAny]
-    CACHE_TTL = 30.0
-    _cache: dict[str, dict] = {}
-    _cache_time: dict[str, float] = {}
 
     def get(self, request):
-        now = time.monotonic()
-        cache_key = request.get_full_path()
-        if cache_key in self._cache and now - self._cache_time.get(cache_key, 0) < self.CACHE_TTL:
-            return Response(self._cache[cache_key])
-
         try:
             days = int(request.query_params.get("days", 30))
         except (ValueError, TypeError):
@@ -465,9 +458,15 @@ class WhatsNewView(APIView):
         cutoff = timezone.now() - timedelta(days=days)
         qs = (
             visible_pages(request)
-            .filter(created_at__gte=cutoff)
+            .annotate(
+                effective_date=Greatest(
+                    "created_at",
+                    Coalesce("app_modified_at", "created_at"),
+                )
+            )
+            .filter(effective_date__gte=cutoff)
             .select_related("category", "parent_page")
-            .order_by("-created_at")
+            .order_by("-effective_date", "-id")
         )
 
         page_type = request.query_params.get("type")
@@ -500,6 +499,10 @@ class WhatsNewView(APIView):
             elif p.category and p.category.name == "Feats":
                 label = "Talento"
 
+            is_updated = bool(
+                p.app_modified_at and p.app_modified_at > p.created_at + timedelta(minutes=5)
+            )
+
             results.append({
                 "id": p.id,
                 "title": p.title,
@@ -509,19 +512,18 @@ class WhatsNewView(APIView):
                 "type_label": label,
                 "category_slug": p.category.slug if p.category else None,
                 "category_name": p.category.name if p.category else None,
-                "created_at": p.created_at.isoformat(),
+                "created_at": p.effective_date.isoformat(),
+                "updated_at": p.app_modified_at.isoformat() if p.app_modified_at else None,
+                "is_updated": is_updated,
                 "edition": p.edition,
                 "source": p.source,
             })
 
-        payload = {
+        return Response({
             "days": days,
             "total": total,
             "results": results,
-        }
-        self._cache[cache_key] = payload
-        self._cache_time[cache_key] = now
-        return Response(payload)
+        })
 
 
 class HealthView(APIView):

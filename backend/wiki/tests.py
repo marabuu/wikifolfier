@@ -278,3 +278,43 @@ class ApiTests(TestCase):
 
     def test_scripts_are_sanitized(self):
         self.assertNotIn("<script>", render("<script>alert(1)</script>").html)
+
+    def test_whats_new_includes_created_and_updated_pages(self):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        now = timezone.now()
+        old_page = Page.objects.create(
+            slug="old-spell-whats-new",
+            title="Old Spell",
+            page_type="spell",
+            is_published=True,
+            visibility="public",
+        )
+        Page.objects.filter(pk=old_page.pk).update(
+            created_at=now - timedelta(days=60),
+            app_modified_at=None,
+        )
+
+        url = reverse("whats-new") + "?days=30&limit=50"
+        res_before = self.client.get(url)
+        self.assertEqual(res_before.status_code, 200)
+        slugs_before = [item["slug"] for item in res_before.data["results"]]
+        self.assertNotIn("old-spell-whats-new", slugs_before)
+
+        Page.objects.filter(pk=old_page.pk).update(app_modified_at=now)
+        fresh_page = Page.objects.create(
+            slug="fresh-spell-whats-new",
+            title="Fresh Spell",
+            page_type="spell",
+            is_published=True,
+            visibility="public",
+        )
+
+        res_after = self.client.get(url)
+        self.assertEqual(res_after.status_code, 200)
+        by_slug = {item["slug"]: item for item in res_after.data["results"]}
+        self.assertIn("old-spell-whats-new", by_slug)
+        self.assertTrue(by_slug["old-spell-whats-new"]["is_updated"])
+        self.assertIn(fresh_page.slug, by_slug)
+        self.assertFalse(by_slug[fresh_page.slug]["is_updated"])
